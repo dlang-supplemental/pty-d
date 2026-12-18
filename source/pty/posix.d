@@ -126,16 +126,30 @@ final class PosixPty
 		return fd;
 	}
 
-	/// Resize via TIOCSWINSZ on the master.
+	/// Resize via TIOCSWINSZ on the master (falling back to transient slave open if Darwin returns ENOTTY).
 	void resize(PtySize size)
 	{
+		import core.stdc.errno : errno, ENOTTY;
+
 		enforce!PtyException(!_closed && _master >= 0, "PosixPty is closed");
 		enforce!PtyException(size.valid, "PtySize must have non-zero cols and rows");
 		winsize ws;
 		ws.ws_col = size.cols;
 		ws.ws_row = size.rows;
-		if (ioctl(_master, TIOCSWINSZ, &ws) != 0)
-			throw new PtyException(format("ioctl(TIOCSWINSZ) failed: %s", errnoString()));
+		if (ioctl(_master, TIOCSWINSZ, &ws) == 0)
+			return;
+		if (errno == ENOTTY)
+		{
+			immutable int sfd = .open(_slaveName.toStringz, O_RDWR | O_NOCTTY);
+			if (sfd >= 0)
+			{
+				scope (exit)
+					closeFd(sfd);
+				if (ioctl(sfd, TIOCSWINSZ, &ws) == 0)
+					return;
+			}
+		}
+		throw new PtyException(format("ioctl(TIOCSWINSZ) failed: %s", errnoString()));
 	}
 
 	/// Resize overload.
