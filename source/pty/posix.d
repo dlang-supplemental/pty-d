@@ -8,6 +8,7 @@ module pty.posix;
 
 version (Posix):
 
+import core.stdc.config : c_ulong;
 import core.sys.posix.fcntl;
 import core.sys.posix.unistd;
 import core.sys.posix.stdlib : grantpt, posix_openpt, ptsname, unlockpt;
@@ -29,19 +30,19 @@ struct winsize
 
 version (linux)
 {
-	enum int TIOCSWINSZ = 0x5414;
+	enum c_ulong TIOCSWINSZ = 0x5414UL;
 }
 else version (OSX)
 {
-	enum int TIOCSWINSZ = 0x80087467;
+	enum c_ulong TIOCSWINSZ = 0x80087467UL;
 }
 else version (FreeBSD)
 {
-	enum int TIOCSWINSZ = 0x80087467;
+	enum c_ulong TIOCSWINSZ = 0x80087467UL;
 }
 else
 {
-	enum int TIOCSWINSZ = 0x5414;
+	enum c_ulong TIOCSWINSZ = 0x5414UL;
 }
 
 /// Host-side POSIX PTY (master fd + slave path).
